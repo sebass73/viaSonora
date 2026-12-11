@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,9 +15,15 @@ function isAuthorizedCronRequest(request: NextRequest): boolean {
 }
 
 /**
- * POST /api/cron/expire-posts
+ * GET|POST /api/cron/expire-posts
  * Marca como EXPIRED los posts APPROVED vencidos.
+ * Vercel Cron invoca con GET; POST se mantiene para ejecuciones manuales.
+ * No hace nada si el flag EXPIRE_AUTOMATIC está deshabilitado.
  */
+export async function GET(request: NextRequest) {
+  return POST(request);
+}
+
 export async function POST(request: NextRequest) {
   try {
     if (!isAuthorizedCronRequest(request)) {
@@ -24,6 +31,14 @@ export async function POST(request: NextRequest) {
     }
 
     const now = new Date();
+
+    if (!(await isFeatureEnabled('EXPIRE_AUTOMATIC'))) {
+      return NextResponse.json({
+        expiredCount: 0,
+        skipped: true,
+        processedAt: now.toISOString(),
+      });
+    }
 
     const result = await prisma.post.updateMany({
       where: {

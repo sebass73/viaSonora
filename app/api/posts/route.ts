@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { createPostSchema, searchPostsSchema } from '@/lib/validation';
 import { getPublicLatLng } from '@/lib/privacy';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 
 export const dynamic = 'force-dynamic';
 
@@ -77,8 +78,12 @@ export async function GET(request: NextRequest) {
 
     const where: any = {
       status: 'APPROVED',
-      expiresAt: { gt: now },
     };
+
+    // Expiration is only enforced when the EXPIRE_AUTOMATIC flag is enabled
+    if (await isFeatureEnabled('EXPIRE_AUTOMATIC')) {
+      where.expiresAt = { gt: now };
+    }
 
     if (city) {
       where.city = { contains: city, mode: 'insensitive' };

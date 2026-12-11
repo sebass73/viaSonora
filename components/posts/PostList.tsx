@@ -35,7 +35,11 @@ const statusColors: Record<string, string> = {
   EXPIRED: 'bg-gray-100 text-gray-800',
 };
 
-export function PostList() {
+interface PostListProps {
+  expirationEnabled: boolean;
+}
+
+export function PostList({ expirationEnabled }: PostListProps) {
   const t = useTranslations('common');
   const tPosts = useTranslations('posts');
   const router = useRouter();
@@ -165,9 +169,11 @@ export function PostList() {
                     <span className={`text-xs px-1.5 md:px-2 py-0.5 md:py-1 rounded ${statusColors[post.status] || 'bg-gray-100 text-gray-800'}`}>
                       {statusLabels[post.status] || post.status}
                     </span>
-                    <span className="text-xs text-muted-foreground">
-                      {tPosts('expires')}: {new Date(post.expiresAt).toLocaleDateString()}
-                    </span>
+                    {expirationEnabled && (
+                      <span className="text-xs text-muted-foreground">
+                        {tPosts('expires')}: {new Date(post.expiresAt).toLocaleDateString()}
+                      </span>
+                    )}
                   </div>
                   <div className="flex gap-1.5 md:gap-2 flex-wrap">
                     {post.status === 'PENDING_APPROVAL' && (

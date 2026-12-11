@@ -3,6 +3,7 @@ import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
 import { getPublicLatLng } from '@/lib/privacy';
 import { updatePostSchema } from '@/lib/validation';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 
 export const dynamic = 'force-dynamic';
 
@@ -80,7 +81,9 @@ export async function GET(
 
     // Si no es el dueño, solo mostrar posts APPROVED y no expirados
     if (!isOwner) {
-      if (postWithRelations.status !== 'APPROVED' || postWithRelations.expiresAt <= now) {
+      const isExpired =
+        postWithRelations.expiresAt <= now && (await isFeatureEnabled('EXPIRE_AUTOMATIC'));
+      if (postWithRelations.status !== 'APPROVED' || isExpired) {
         return NextResponse.json(
           { error: 'Post not available' },
           { status: 404 }
