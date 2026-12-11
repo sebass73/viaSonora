@@ -2,6 +2,7 @@ import { AdminPostList } from '@/components/admin/AdminPostList';
 import { ReportsList } from '@/components/admin/ReportsList';
 import { AdminFeaturesList } from '@/components/admin/AdminFeaturesList';
 import { getCurrentUserWithRole } from '@/lib/auth-helpers';
+import { isFeatureEnabled } from '@/lib/feature-flags';
 import { redirect } from 'next/navigation';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { getTranslations } from 'next-intl/server';
@@ -19,6 +20,8 @@ export default async function AdminPage() {
     redirect('/');
   }
 
+  const expirationEnabled = await isFeatureEnabled('EXPIRE_AUTOMATIC');
+
   return (
     <div className="container py-8">
       <div className="mb-6">
@@ -34,7 +37,7 @@ export default async function AdminPage() {
           <TabsTrigger value="features">{tCommon('features')}</TabsTrigger>
         </TabsList>
         <TabsContent value="posts">
-          <AdminPostList />
+          <AdminPostList expirationEnabled={expirationEnabled} />
         </TabsContent>
         <TabsContent value="reports">
           <ReportsList />

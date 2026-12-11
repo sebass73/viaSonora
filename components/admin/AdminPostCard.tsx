@@ -39,6 +39,7 @@ interface Post {
 
 interface AdminPostCardProps {
   post: Post;
+  expirationEnabled: boolean;
   onStatusChange: (postId: string, newStatus: string) => void;
 }
 
@@ -58,7 +59,7 @@ const statusColors: Record<string, string> = {
   EXPIRED: 'bg-gray-100 text-gray-800',
 };
 
-export function AdminPostCard({ post, onStatusChange }: AdminPostCardProps) {
+export function AdminPostCard({ post, expirationEnabled, onStatusChange }: AdminPostCardProps) {
   return (
     <Card>
       <div className="flex flex-col md:flex-row">
@@ -93,7 +94,9 @@ export function AdminPostCard({ post, onStatusChange }: AdminPostCardProps) {
                 <p><strong>Propietario:</strong> {post.owner.name} {post.owner.lastName}</p>
                 <p><strong>Email:</strong> {post.owner.email}</p>
                 <p><strong>Creado:</strong> {new Date(post.createdAt).toLocaleString()}</p>
-                <p><strong>Expira:</strong> {new Date(post.expiresAt).toLocaleDateString()}</p>
+                {expirationEnabled && (
+                  <p><strong>Expira:</strong> {new Date(post.expiresAt).toLocaleDateString()}</p>
+                )}
               </div>
 
               <div className="flex flex-wrap gap-2">

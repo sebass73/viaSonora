@@ -35,7 +35,11 @@ interface Post {
   };
 }
 
-export function AdminPostList() {
+interface AdminPostListProps {
+  expirationEnabled: boolean;
+}
+
+export function AdminPostList({ expirationEnabled }: AdminPostListProps) {
   const t = useTranslations('common');
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -128,6 +132,7 @@ export function AdminPostList() {
             <AdminPostCard
               key={post.id}
               post={post}
+              expirationEnabled={expirationEnabled}
               onStatusChange={handleStatusChange}
             />
           ))}

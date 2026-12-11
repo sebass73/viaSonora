@@ -16,9 +16,14 @@ vi.mock('@/lib/privacy', () => ({
   getPublicLatLng: vi.fn((lat: number, lng: number) => ({ lat, lng })),
 }));
 
+vi.mock('@/lib/feature-flags', () => ({
+  isFeatureEnabled: vi.fn(),
+}));
+
 import { auth } from '@/auth';
 import { prisma } from '@/lib/prisma';
-import { POST } from '@/app/api/posts/route';
+import { isFeatureEnabled } from '@/lib/feature-flags';
+import { GET, POST } from '@/app/api/posts/route';
 
 function makeRequest(body: unknown) {
   return new NextRequest('http://localhost/api/posts', {
@@ -118,5 +123,36 @@ describe('POST /api/posts', () => {
         data: expect.objectContaining({ areaText: 'Palermo' }),
       })
     );
+  });
+});
+
+describe('GET /api/posts (public listing)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    (auth as any).mockResolvedValue(null);
+    (prisma.post.count as any).mockResolvedValue(0);
+    (prisma.post.findMany as any).mockResolvedValue([]);
+  });
+
+  it('filters out expired posts when EXPIRE_AUTOMATIC is enabled', async () => {
+    (isFeatureEnabled as any).mockResolvedValue(true);
+
+    const res = await GET(new NextRequest('http://localhost/api/posts'));
+
+    expect(res.status).toBe(200);
+    const { where } = (prisma.post.findMany as any).mock.calls[0][0];
+    expect(where.status).toBe('APPROVED');
+    expect(where.expiresAt).toEqual({ gt: expect.any(Date) });
+  });
+
+  it('ignores expiration when EXPIRE_AUTOMATIC is disabled', async () => {
+    (isFeatureEnabled as any).mockResolvedValue(false);
+
+    const res = await GET(new NextRequest('http://localhost/api/posts'));
+
+    expect(res.status).toBe(200);
+    const { where } = (prisma.post.findMany as any).mock.calls[0][0];
+    expect(where.status).toBe('APPROVED');
+    expect(where.expiresAt).toBeUndefined();
   });
 });
